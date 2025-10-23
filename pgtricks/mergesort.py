@@ -41,14 +41,24 @@ class MergeSort(Iterable[str]):
             self._flush()
 
     def _flush(self) -> None:
+        """Flush the current buffer to a temporary file partition."""
         if self._buffer:
-            # Use binary mode to avoid newline conversion on Windows.
-            self._partitions.append(TemporaryFile(mode="w+b", dir=self._directory))
-            self._partitions[-1].writelines(
-                line.encode("UTF-8") for line in sorted(self._buffer, key=self._key)
-            )
-        self._buffer = []
-        self._memory_counter = sys.getsizeof(self._buffer)
+            # Sort the buffer using the key function
+            sorted_lines = sorted(self._buffer, key=self._key)
+        
+            # Create a temporary file in the specified directory
+            temp_file = TemporaryFile(dir=self._directory)
+        
+            # Write sorted lines to the temporary file as UTF-8 encoded bytes
+            for line in sorted_lines:
+                temp_file.write((line + '\n').encode('UTF-8'))
+        
+            # Add the temporary file to partitions
+            self._partitions.append(temp_file)
+        
+            # Clear the buffer and reset memory counter
+            self._buffer.clear()
+            self._memory_counter = sys.getsizeof(self._buffer)
 
     def __next__(self) -> str:
         """Return the next line in the sorted list of lines."""
